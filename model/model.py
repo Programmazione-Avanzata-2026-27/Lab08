@@ -25,7 +25,12 @@ class Model:
         :param mese: Mese selezionato (un intero da 1 a 12)
         :return: lista di tuple --> (nome del distributore, media), es. (Distributore A, 1.789)
         """
-        # TODO
+        risultato = []
+        for distributore in self._distributori:
+            prezzi_mese = [prezzo.prezzo_litro for prezzo in distributore.get_prezzi() if prezzo.data.month == mese]
+            media = sum(prezzi_mese) / len(prezzi_mese)
+            risultato.append((distributore.nome, media))
+        return risultato
 
     def get_sequenza_ottima(self, mese:int):
         """
@@ -46,11 +51,36 @@ class Model:
 
     def __ricorsione(self, sequenza_parziale, giorno, ultimo_distributore, costo_corrente, prezzi_settimana):
         """ Implementa la ricorsione """
-        # TODO
+        # 🟢 A - condizione terminale: sequenza completa (7 giorni)
+        if giorno == 8:
+            if self.__costo_ottimo == -1 or costo_corrente < self.__costo_ottimo:
+                self.__costo_ottimo = costo_corrente
+                self.__sequenza_ottima = list(sequenza_parziale)
+            return
+
+        for id_distributore, prezzi in prezzi_settimana.items():
+            # 🔵 B - costo del rifornimento del giorno (100 litri) + eventuale costo di spostamento (5€)
+            costo = prezzi[giorno - 1] * 100
+            if ultimo_distributore is not None and ultimo_distributore != id_distributore:
+                costo += 5
+            nuovo_costo = costo_corrente + costo
+
+            # 🟡 C - filtro: si prosegue solo se la sequenza parziale può ancora migliorare l'ottimo trovato
+            if self.__costo_ottimo == -1 or nuovo_costo < self.__costo_ottimo:
+                sequenza_parziale.append(id_distributore)
+                self.__ricorsione(sequenza_parziale, giorno + 1, id_distributore, nuovo_costo, prezzi_settimana)
+                # 🟣 D - backtracking
+                sequenza_parziale.pop()
 
     def __get_prezzi_prima_settimana_mese(self, mese: int):
         """
         Restituisce i prezzi dei primi 7 giorni del mese selezionato per ciascun distributore.
         :return: un dizionario: {id_distributore: [prezzo_giorno1, ..., prezzo_giorno7]}
         """
-        # TODO
+        risultato = {}
+        for distributore in self._distributori:
+            prezzi = [prezzo for prezzo in distributore.get_prezzi() if
+                      prezzo.data.month == mese and prezzo.data.day <= 7]
+            prezzi.sort(key=lambda prezzo: prezzo.data)
+            risultato[distributore.id] = [prezzo.prezzo_litro for prezzo in prezzi]
+        return risultato
